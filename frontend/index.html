@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>영수증 정리</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="영수증 정리 홈"><span class="brand-mark">R</span> Receipt Desk</a>
+      <span class="local-badge"><span aria-hidden="true">●</span> 내 PC에서 실행 중</span>
+    </header>
+    <main class="layout">
+      <section class="intro">
+        <p class="eyebrow">LOCAL EXPENSE WORKSPACE</p>
+        <h1>영수증을 정리하고<br><span>직접 확인하세요.</span></h1>
+        <p class="lede">사진에서 내용을 읽고, 고친 뒤 지출 내역을 내려받습니다.</p>
+        <p class="reset-note"><strong>작업 초기화 안내</strong> 새로고침하거나 탭을 닫으면 사진과 입력 내용이 사라집니다. CSV로 저장해 주세요.</p>
+      </section>
+
+      <section class="upload-card panel" aria-labelledby="upload-title">
+        <div class="section-heading">
+          <div><p class="step">STEP 01</p><h2 id="upload-title">영수증 사진 올리기</h2></div>
+          <span class="pill">JPG · PNG · WEBP</span>
+        </div>
+        <label class="dropzone" id="dropzone" for="receipt-file">
+          <input id="receipt-file" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          <span class="upload-icon" aria-hidden="true">↑</span>
+          <span class="drop-title">사진 파일 선택</span>
+          <span class="drop-hint">또는 이 영역에 파일을 끌어다 놓으세요 · 최대 10MB</span>
+        </label>
+        <div class="input-actions"><button id="camera-start" class="secondary-button" type="button">카메라로 촬영</button><span class="privacy-line"><span aria-hidden="true">♧</span> 사진은 브라우저 작업에서만 사용되며 서버에 보관하지 않습니다.</span></div>
+        <div id="status" class="status" role="status" aria-live="polite">이미지를 선택하면 PaddleOCR가 이 PC의 CPU에서 실행됩니다.</div>
+      </section>
+
+      <section id="camera-panel" class="panel camera-panel hidden" aria-label="카메라 촬영">
+        <video id="camera-video" autoplay playsinline></video>
+        <div class="camera-actions">
+          <button id="camera-capture" class="primary-button" type="button">촬영 후 OCR</button>
+          <button id="camera-close" class="icon-button" type="button">카메라 닫기</button>
+        </div>
+      </section>
+
+      <section id="receipt-queue" class="panel receipt-queue hidden" aria-labelledby="queue-title">
+        <div class="section-heading">
+          <div><p class="step">WORK QUEUE</p><h2 id="queue-title">영수증 처리 목록</h2></div>
+          <span id="queue-count" class="pill">0건</span>
+        </div>
+        <div id="receipt-list" class="receipt-list"></div>
+        <div id="summary-panel" class="summary-panel hidden"></div>
+        <div class="report-actions">
+          <button id="export-all" class="primary-button" type="button" disabled>검토 완료 CSV 저장</button>
+          <button id="export-word" class="secondary-button" type="button" disabled>Word 보고서 저장</button>
+        </div>
+      </section>
+
+      <section id="workspace" class="workspace hidden">
+        <section class="panel photo-panel">
+          <div class="section-heading">
+            <div><p class="step">SOURCE</p><h2>원본 사진</h2></div>
+            <div class="photo-tools">
+              <button id="zoom-out" class="icon-button" type="button" aria-label="축소">−</button>
+              <button id="zoom-in" class="icon-button" type="button" aria-label="확대">+</button>
+              <button id="rotate" class="icon-button" type="button" aria-label="회전">↻</button>
+            </div>
+          </div>
+          <div class="photo-frame"><img id="receipt-preview" alt="업로드한 영수증 원본"></div>
+          <p class="muted small">확대·회전은 미리보기만 바꾸며 원본 파일은 유지됩니다.</p>
+        </section>
+
+        <section class="panel editor-panel">
+          <div class="section-heading">
+            <div><p class="step">STEP 02</p><h2>읽은 내용 확인</h2></div>
+            <span class="model-badge"><span aria-hidden="true">✦</span> PaddleOCR · CPU</span>
+          </div>
+          <p class="confidence-note">인식 점수는 모델 점수이며 정답 확률이 아닙니다. 원본과 대조해 수정하세요.</p>
+          <div id="warnings" class="warnings hidden"></div>
+          <div class="fields-grid">
+            <label>상호<input id="merchant" autocomplete="off" placeholder="상호명"></label>
+            <label>거래일<input id="date" type="date"></label>
+            <label>합계 금액 (원)<input id="total" inputmode="decimal" placeholder="예: 12500"></label>
+            <label>비용 구분<input id="category" autocomplete="off" placeholder="예: 식비 (직접 입력)"></label>
+          </div>
+            <section class="gemini-box" aria-labelledby="gemini-title">
+              <div class="gemini-heading">
+                <div><p class="step">OPTIONAL · EXTERNAL SERVICE</p><h3 id="gemini-title">Gemini로 사진과 OCR 대조</h3></div>
+                <span class="pill">사용자가 눌렀을 때만</span>
+              </div>
+              <p class="muted small">API 키는 이 화면의 메모리에만 두고 요청에 사용합니다. 채팅·파일·브라우저 저장소에는 저장하지 않습니다.</p>
+              <div class="key-row">
+                <input id="gemini-key" type="password" autocomplete="off" spellcheck="false" placeholder="Gemini API 키 직접 입력">
+                <button id="toggle-key" class="icon-button" type="button" aria-label="키 표시 전환">보기</button>
+                <button id="clear-key" class="text-button" type="button">키 지우기</button>
+              </div>
+              <label class="consent-toggle"><input id="gemini-consent" type="checkbox"><span>만 18세 이상임을 확인합니다. 원본 사진, OCR 원문, 구조화 값과 Python 금액 검사 결과를 Google Gemini에 전송하는 데 동의합니다. 무료 티어 입력은 제품 개선 및 사람 검토에 사용될 수 있습니다. 민감·기밀·개인정보가 포함된 영수증은 전송하지 마세요.</span></label>
+              <button id="gemini-review" class="secondary-button" type="button" disabled>Gemini로 대조·검증</button>
+              <p class="muted small">Gemini는 틀릴 수 있습니다. 제안은 자동 적용되지 않으며 선택 후에도 사람이 원본을 확인해야 합니다.</p>
+              <div id="gemini-result" class="gemini-result hidden"></div>
+            </section>
+          <div class="items-label">
+            <div class="items-heading"><span>품목 내역 (원본과 대조해 수정)</span><button id="add-item" class="text-button" type="button">+ 품목 추가</button></div>
+            <div class="item-grid item-headings" aria-hidden="true"><span>품목</span><span>수량</span><span>단가</span><span>금액</span><span></span></div>
+            <div id="items-editor"></div>
+            <p class="muted small item-hint">품목 연결은 자동 추정하지 않습니다. 읽은 줄의 이름·금액만 후보로 표시합니다.</p>
+          </div>
+          <div id="amount-check" class="amount-check">합계 검사는 품목 금액 입력 후 표시됩니다.</div>
+
+          <details class="ocr-details">
+            <summary>OCR 원문 및 인식 근거 보기</summary>
+            <div id="ocr-lines" class="ocr-lines"></div>
+          </details>
+
+          <label class="review-toggle"><input id="reviewed" type="checkbox"> 원본과 항목을 확인했습니다. 이 영수증을 검토 완료로 표시합니다.</label>
+          <div class="export-row">
+            <button id="export" class="primary-button" type="button" disabled>이 영수증 CSV 저장</button>
+            <span id="review-help" class="muted small">수정이 끝나면 검토 완료에 체크하세요.</span>
+          </div>
+        </section>
+      </section>
+
+      <footer>이 앱은 정리 도구입니다. 세금·업무 목적을 자동 판단하거나 금액을 보정하지 않습니다.</footer>
+    </main>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
